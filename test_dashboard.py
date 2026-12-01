@@ -58,7 +58,7 @@ def tri(t, period):
 def main():
     app = QApplication(sys.argv)
     dash = DashboardWindow()
-    dash.show()
+    dash.showFullScreen()
 
     bus = can.interface.Bus(interface=CAN_INTERFACE, channel=CAN_CHANNEL)
     #app.aboutToQuit.connect(bus.shutdown)

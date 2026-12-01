@@ -450,6 +450,6 @@ class DashboardWindow(QMainWindow): # GUI Thread
 if __name__ == '__main__':
     app = QApplication(sys.argv)
     dash = DashboardWindow()
-    dash.show()
+    dash.showFullScreen()
     sd_notify("READY=1") # ping external watchdog that it is ready
     sys.exit(app.exec())
