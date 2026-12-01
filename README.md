@@ -45,7 +45,7 @@ To get the Pi on wifi turn on your phones hotspot
 
 If you ever change the location of the software in the Pi (what directory it is in), or make changes to how the external watchdog works then you want to update the service file and reload it. To do so:
 
-* Update the file and run this while ssh'd into the Pi
+* Update the file and run this on the Pi
     * `sudo systemctl daemon-reload`
     * And then `sudo systemctl restart dashboard.service`
 
