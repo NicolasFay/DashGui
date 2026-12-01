@@ -46,10 +46,18 @@ COLOR_STALE = "#F9B330"
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 480
 
-CONTENT_MARGIN_LEFT = 20
-CONTENT_MARGIN_TOP = 20
-CONTENT_MARGIN_RIGHT = 20
-CONTENT_MARGIN_BOTTOM = 20
+# The steering wheel hides roughly the bottom third of the screen, so the
+# layout is split into a "safe" top zone (critical data) and a bottom zone
+# (secondary data). TOP_ZONE_STRETCH : BOTTOM_ZONE_STRETCH sets the split.
+TOP_ZONE_STRETCH = 2
+BOTTOM_ZONE_STRETCH = 1
+
+CONTENT_MARGIN_LEFT = 40
+CONTENT_MARGIN_TOP = 12
+CONTENT_MARGIN_RIGHT = 40
+CONTENT_MARGIN_BOTTOM = 12
+
+SIDE_WIDTH = 210          # width of the left (battery) and right (mode) columns
 
 # While testing on the virtual bus, press M to cycle modes locally.
 # Set to False once the real mode comes in over CAN.
@@ -156,6 +164,7 @@ class DashboardWindow(QMainWindow): # GUI Thread
     def init_ui(self):
         self.setWindowTitle("EV Digital Instrument Cluster")
         self.setFixedSize(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.setStyleSheet("QMainWindow { background-color: #000000; }")
 
         central_widget = QWidget()
         main_layout = QVBoxLayout(central_widget)
@@ -165,40 +174,30 @@ class DashboardWindow(QMainWindow): # GUI Thread
             CONTENT_MARGIN_RIGHT,
             CONTENT_MARGIN_BOTTOM
             )
-        # ---- Top row: speedometer (center) + drive mode (right) ----
-        top_row = QHBoxLayout()
+        main_layout.setSpacing(0)
 
-        SIDE_WIDTH = 100
-        # build individual blocks
-        error_block = self.wrap_fixed(self.build_error_block(), SIDE_WIDTH)
+        # ---- Top zone (always visible): battery | speed | mode + CAN fault ----
+        top_row = QHBoxLayout()
+        top_row.setSpacing(10)
+        battery_block = self.wrap_fixed(self.build_battery_block(), SIDE_WIDTH)
         speed_block = self.wrap_stretch(self.build_speed_block())
         mode_block = self.wrap_fixed(self.build_mode_block(), SIDE_WIDTH)
 
-        # add them to the top row, speed stretches to fill remaining space
-        top_row.addWidget(error_block)
+        top_row.addWidget(battery_block)
         top_row.addWidget(speed_block, stretch=1)
         top_row.addWidget(mode_block)
+        main_layout.addLayout(top_row, stretch=TOP_ZONE_STRETCH)
 
-        # add top row to main layout
-        main_layout.addLayout(top_row, stretch=1)
-        main_layout.addSpacing(20)
-
-        # ---- Bottom row: battery, temp, throttle ----
-        bottom_layout = QHBoxLayout()
-
-        # Build individual blocks
-        battery_block = self.wrap_stretch(self.build_battery_block())
+        # ---- Bottom zone (partly behind the wheel): secondary readouts ----
+        bottom_row = QHBoxLayout()
+        bottom_row.setSpacing(40)
         thermal_block = self.wrap_stretch(self.build_thermal_block())
         throttle_block = self.wrap_stretch(self.build_throttle_block())
 
-        # add them all to bottom_layout with style
-        bottom_layout.addWidget(battery_block, stretch=3)
-        bottom_layout.addSpacing(50)
-        bottom_layout.addWidget(thermal_block, stretch=1)
-        bottom_layout.addWidget(throttle_block, stretch=1)
+        bottom_row.addWidget(thermal_block, stretch=1)
+        bottom_row.addWidget(throttle_block, stretch=1)
+        main_layout.addLayout(bottom_row, stretch=BOTTOM_ZONE_STRETCH)
 
-        # add bottom row to main layout
-        main_layout.addLayout(bottom_layout)
         self.setCentralWidget(central_widget)
 
     #-------------- Dashboard options -------------
@@ -308,34 +307,36 @@ class DashboardWindow(QMainWindow): # GUI Thread
 
     #----------------- UI Block Builders -----------------
     def build_error_block(self):
+        """CAN fault text; lives in the top zone (under MODE) so it is never hidden."""
         error_block = QVBoxLayout()
 
         self.error_value = QLabel("")
-        self.error_value.setFont(QFont("Courier", 14))
+        self.error_value.setFont(QFont("Courier", 11))
         self.error_value.setStyleSheet("color: " + COLOR_ERROR + ";")
         self.error_value.setWordWrap(True)
+        self.error_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
 
         error_block.addWidget(self.error_value)
         return error_block
-    
+
     def build_speed_block(self):
         speed_block = QVBoxLayout()
+        speed_block.setSpacing(0)
+
         self.speed_val = QLabel("0")
-        self.speed_val.setFont(QFont("sans-serif", 90, QFont.Weight.Bold))
-        self.speed_val.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.speed_val.setFont(QFont("sans-serif", 120, QFont.Weight.Bold))
+        self.speed_val.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
 
         lbl_speed_unit = QLabel("MPH")
-        lbl_speed_unit.setFont(QFont("sans-serif", 16))
+        lbl_speed_unit.setFont(QFont("sans-serif", 18))
         lbl_speed_unit.setStyleSheet("color: " + COLOR_MUTED + ";")
         lbl_speed_unit.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.speed_error = QLabel("")
-        self.speed_error.setFont(QFont("Courier", 14))
+        self.speed_error.setFont(QFont("Courier", 13))
         self.speed_error.setStyleSheet("color: " + COLOR_ERROR + ";")
         self.speed_error.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        speed_block.addStretch(1)
-        speed_block.addSpacing(self.speed_error.sizeHint().height())  # balances the error line below
         speed_block.addWidget(self.speed_val)
         speed_block.addWidget(lbl_speed_unit)
         speed_block.addWidget(self.speed_error)
@@ -343,67 +344,93 @@ class DashboardWindow(QMainWindow): # GUI Thread
         return speed_block
 
     def build_mode_block(self):
+        """Drive mode on top, CAN fault text directly beneath it."""
         mode_block = QVBoxLayout()
-        mode_block.addStretch(1)
+        mode_block.setSpacing(2)
+
         mode_title = QLabel("MODE")
-        mode_title.setFont(QFont("sans-serif", 9, QFont.Weight.Bold))
+        mode_title.setFont(QFont("sans-serif", 11, QFont.Weight.Bold))
         mode_title.setStyleSheet("color: " + COLOR_TITLE + ";")
-        mode_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mode_title.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         self.mode_value = QLabel("NORMAL")
-        self.mode_value.setFont(QFont("sans-serif", 16, QFont.Weight.Bold))
-        self.mode_value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.mode_value.setFont(QFont("sans-serif", 24, QFont.Weight.Bold))
+        self.mode_value.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         mode_block.addWidget(mode_title)
         mode_block.addWidget(self.mode_value)
+        mode_block.addSpacing(12)
+        mode_block.addLayout(self.build_error_block())
         mode_block.addStretch(1)
         return mode_block
 
     def build_battery_block(self):
         battery_block = QVBoxLayout()
-        lbl_bat = QLabel("BATTERY %") #battery pack state of charge
-        lbl_bat.setFont(QFont("sans-serif", 9, QFont.Weight.Bold))
+        battery_block.setSpacing(2)
+
+        lbl_bat = QLabel("BATTERY %") # battery pack state of charge
+        lbl_bat.setFont(QFont("sans-serif", 11, QFont.Weight.Bold))
         lbl_bat.setStyleSheet("color: " + COLOR_TITLE + ";")
 
         self.progress_soc = QProgressBar()
         self.progress_soc.setRange(0, 100)
         self.progress_soc.setValue(100)
+        self.progress_soc.setFixedHeight(40)
+        self.progress_soc.setFont(QFont("sans-serif", 16, QFont.Weight.Bold))
+        # Styled once here (not per frame) so Qt doesn't re-polish on every update
+        self.progress_soc.setStyleSheet(
+            "QProgressBar { background-color: #1A1A24; border: 1px solid #3A3A4A;"
+            " border-radius: 6px; color: #FFFFFF; text-align: center; }"
+            "QProgressBar::chunk { background-color: #55FF88; border-radius: 5px; }"
+        )
 
         self.bat_error = QLabel("")
-        self.bat_error.setFont(QFont("Courier", 14))
+        self.bat_error.setFont(QFont("Courier", 11))
         self.bat_error.setStyleSheet("color: " + COLOR_ERROR + ";")
+        self.bat_error.setWordWrap(True)
 
         battery_block.addWidget(lbl_bat)
         battery_block.addWidget(self.progress_soc)
         battery_block.addWidget(self.bat_error)
+        battery_block.addStretch(1)
         return battery_block
 
     def build_thermal_block(self):
         thermal_block = QVBoxLayout()
+        thermal_block.setSpacing(0)
+
         lbl_temp_title = QLabel("MOTOR TEMP")
-        lbl_temp_title.setFont(QFont("sans-serif", 9, QFont.Weight.Bold))
+        lbl_temp_title.setFont(QFont("sans-serif", 11, QFont.Weight.Bold))
         lbl_temp_title.setStyleSheet("color: " + COLOR_TITLE + ";")
+        lbl_temp_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         self.lbl_temp_val = QLabel("0°C")
-        self.lbl_temp_val.setFont(QFont("sans-serif", 23, QFont.Weight.Bold))
+        self.lbl_temp_val.setFont(QFont("sans-serif", 28, QFont.Weight.Bold))
         self.lbl_temp_val.setStyleSheet("color: " + COLOR_THERMAL + ";")
+        self.lbl_temp_val.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         thermal_block.addWidget(lbl_temp_title)
         thermal_block.addWidget(self.lbl_temp_val)
+        thermal_block.addStretch(1)
         return thermal_block
 
     def build_throttle_block(self):
         throttle_block = QVBoxLayout()
-        throttle_title = QLabel("CURRENT THROTTLE")
-        throttle_title.setFont(QFont("sans-serif", 9, QFont.Weight.Bold))
+        throttle_block.setSpacing(0)
+
+        throttle_title = QLabel("THROTTLE")
+        throttle_title.setFont(QFont("sans-serif", 11, QFont.Weight.Bold))
         throttle_title.setStyleSheet("color: " + COLOR_TITLE + ";")
+        throttle_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         self.throttle_value = QLabel("0%")
-        self.throttle_value.setFont(QFont("sans-serif", 23, QFont.Weight.Bold))
+        self.throttle_value.setFont(QFont("sans-serif", 28, QFont.Weight.Bold))
         self.throttle_value.setStyleSheet("color: " + COLOR_MUTED + ";")
+        self.throttle_value.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         throttle_block.addWidget(throttle_title)
         throttle_block.addWidget(self.throttle_value)
+        throttle_block.addStretch(1)
         return throttle_block
 
     #----------------- Block Helpers ------------------
