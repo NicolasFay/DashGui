@@ -180,7 +180,7 @@ class DashboardWindow(QMainWindow): # GUI Thread
         top_row.addWidget(mode_block)
 
         # add top row to main layout
-        main_layout.addLayout(top_row)
+        main_layout.addLayout(top_row, stretch=1)
         main_layout.addSpacing(20)
 
         # ---- Bottom row: battery, temp, throttle ----
@@ -323,20 +323,23 @@ class DashboardWindow(QMainWindow): # GUI Thread
         self.speed_val = QLabel("0")
         self.speed_val.setFont(QFont("sans-serif", 90, QFont.Weight.Bold))
         self.speed_val.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        
-        self.speed_error = QLabel("")
-        self.speed_error.setFont(QFont("Courier", 14))
-        self.speed_error.setStyleSheet("color: " + COLOR_ERROR + ";")
-        self.speed_error.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         lbl_speed_unit = QLabel("MPH")
         lbl_speed_unit.setFont(QFont("sans-serif", 16))
         lbl_speed_unit.setStyleSheet("color: " + COLOR_MUTED + ";")
         lbl_speed_unit.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+        self.speed_error = QLabel("")
+        self.speed_error.setFont(QFont("Courier", 14))
+        self.speed_error.setStyleSheet("color: " + COLOR_ERROR + ";")
+        self.speed_error.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        speed_block.addStretch(1)
+        speed_block.addSpacing(self.speed_error.sizeHint().height())  # balances the error line below
         speed_block.addWidget(self.speed_val)
-        speed_block.addWidget(self.speed_error)
         speed_block.addWidget(lbl_speed_unit)
+        speed_block.addWidget(self.speed_error)
+        speed_block.addStretch(1)
         return speed_block
 
     def build_mode_block(self):
