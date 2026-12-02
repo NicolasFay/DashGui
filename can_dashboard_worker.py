@@ -1,16 +1,7 @@
 import time
 import can
 from PyQt6.QtCore import QThread, pyqtSignal
-
-# CAN bus configuration
-# 'virtual' is python-can's in-process test bus; swap for 'socketcan' (and a
-# real channel like 'can0') when running on the vehicle hardware.
-CAN_INTERFACE = 'virtual'
-CAN_CHANNEL = 'dashboard_test'
-
-# Arbitration IDs of the messages this dashboard listens for
-ID_MOTOR_STATS = 0x100
-ID_BATTERY_STATS = 0x101
+import config as cfg
 
 class CANDashboardWorker(QThread): # Worker
     """Background thread that reads CAN frames and forwards decoded values.
@@ -40,7 +31,7 @@ class CANDashboardWorker(QThread): # Worker
         bus = None
 
         try:
-            bus = can.interface.Bus(interface=CAN_INTERFACE, channel=CAN_CHANNEL, bitrate=500000)
+            bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL, bitrate=500000)
             self.bus_opened.emit()
 
             while self.running:
@@ -51,14 +42,14 @@ class CANDashboardWorker(QThread): # Worker
                     continue
                      
                 # Process the received CAN message based on its arbitration ID
-                if message.arbitration_id == ID_MOTOR_STATS:
+                if message.arbitration_id == cfg.ID_MOTOR_STATS:
                     if len(message.data) < 5:
                         continue          # bad frame: skip it, keep the thread alive
 
                     # speed is two bytes combined into one 16-bit number and scaled by 0.1
                     speed = ((message.data[0] << 8) | message.data[1]) * 0.1
                     self.motor_updated.emit(speed, message.data[2], message.data[3], message.data[4])
-                elif message.arbitration_id == ID_BATTERY_STATS:
+                elif message.arbitration_id == cfg.ID_BATTERY_STATS:
                     if len(message.data) < 1:
                         continue
                     self.battery_updated.emit(message.data[0])

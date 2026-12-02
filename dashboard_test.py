@@ -6,9 +6,8 @@ from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QShortcut, QKeySequence
 
 import dashboard_window as dashmod
-from dashboard_window import (DashboardWindow, DRIVE_MODES, MODE_ECO, MODE_NORMAL, MODE_SPORT)
-from can_dashboard_worker import (CAN_INTERFACE, CAN_CHANNEL, ID_MOTOR_STATS, ID_BATTERY_STATS)
-
+from dashboard_window import DashboardWindow
+import config as cfg
 # Make the dashboard take its mode from CAN instead of the M-key test hook
 dashmod.LOCAL_MODE_TEST = False
 
@@ -27,11 +26,11 @@ M:  Toggle mode             Switches drive mode of the car (Normal, ECO, SPORT)
 """
 # (speed mph, soc %, motor temp C, throttle %, mode)
 CASES = [
-    (0,   100,   0,   0, MODE_NORMAL),
-    (30,   72,  85,  40, MODE_ECO),
-    (65,   50, 120, 100, MODE_SPORT),
-    (99,    1,  25,   5, MODE_NORMAL),
-    (0,     0,   0,   0, MODE_ECO),
+    (0,   100,   0,   0, cfg.MODE_NORMAL),
+    (30,   72,  85,  40, cfg.MODE_ECO),
+    (65,   50, 120, 100, cfg.MODE_SPORT),
+    (99,    1,  25,   5, cfg.MODE_NORMAL),
+    (0,     0,   0,   0, cfg.MODE_ECO),
     (10,   50,  40,  10, 7),            # invalid mode -> should show "--"
 ]
 
@@ -40,11 +39,11 @@ def send(bus, speed, soc, temp, throttle, mode, motor=True, battery=True):
     if motor:
 
         raw = int(round(speed * 10))
-        bus.send(can.Message(arbitration_id=ID_MOTOR_STATS,
+        bus.send(can.Message(arbitration_id=cfg.ID_MOTOR_STATS,
                          data=[raw >> 8, raw & 0xFF, temp, throttle, mode],
                          is_extended_id=False))
     if battery:
-        bus.send(can.Message(arbitration_id=ID_BATTERY_STATS,
+        bus.send(can.Message(arbitration_id=cfg.ID_BATTERY_STATS,
                          data=[soc], is_extended_id=False))
 
 
@@ -59,7 +58,7 @@ def main():
     dash = DashboardWindow()
     dash.showFullScreen()
 
-    bus = can.interface.Bus(interface=CAN_INTERFACE, channel=CAN_CHANNEL)
+    bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL)
     #app.aboutToQuit.connect(bus.shutdown)
 
     failures = []
@@ -68,7 +67,7 @@ def main():
     def check(i):
         speed, soc, temp, throttle, mode = CASES[i]
         raw = int(round(speed * 10))
-        mode_text, mode_color = DRIVE_MODES.get(mode, ("--", "#8A8A9F"))
+        mode_text, mode_color = cfg.DRIVE_MODES.get(mode, ("--", "#8A8A9F"))
         expected = {
             "speed": f"{raw * 0.1:.0f}",
             "soc": soc,
@@ -104,7 +103,7 @@ def main():
     # ---------- Phase 2: continuous sweep for eyeballing ----------
     sweep_timer = QTimer()
     state = {"t": 0.0}
-    MODE_ORDER = [MODE_ECO, MODE_NORMAL, MODE_SPORT]
+    MODE_ORDER = [cfg.MODE_ECO, cfg.MODE_NORMAL, cfg.MODE_SPORT]
 
     def cleanup():
         sweep_timer.stop()
@@ -143,7 +142,7 @@ def main():
 
     def send_malformed():
         print("[FAULT] sending 2-byte motor frame (expects 5)")
-        bus.send(can.Message(arbitration_id=ID_MOTOR_STATS,
+        bus.send(can.Message(arbitration_id=cfg.ID_MOTOR_STATS,
                              data=[0x01, 0x02], is_extended_id=False))
 
     real_bus_cls = can.interface.Bus
