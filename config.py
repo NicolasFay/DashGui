@@ -30,8 +30,7 @@ SIDE_WIDTH = 210          # width of the left (battery) and right (mode) columns
 
 # While testing on the virtual bus, press M to cycle modes locally.
 # Set to False once the real mode comes in over CAN.
-LOCAL_MODE_TEST = True
-DEBUG_BORDERS = False
+DEBUG_BORDERS = True
 
 # Drive modes: value -> (label, color)
 # The numeric values are what arrives on the bus; the tuple is what we display.

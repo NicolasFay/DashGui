@@ -5,11 +5,8 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QShortcut, QKeySequence
 
-import dashboard_window as dashmod
 from dashboard_window import DashboardWindow
 import config as cfg
-# Make the dashboard take its mode from CAN instead of the M-key test hook
-dashmod.LOCAL_MODE_TEST = False
 
 """NOTE: Test the dashboard using special key presses that simulate different features/problems
 M:  Toggle mode             Switches drive mode of the car (Normal, ECO, SPORT)
@@ -55,7 +52,7 @@ def tri(t, period):
 
 def main():
     app = QApplication(sys.argv)
-    dash = DashboardWindow()
+    dash = DashboardWindow(local_mode_test=True)
     dash.showFullScreen()
 
     bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL)
@@ -122,7 +119,7 @@ def main():
         state["t"] += 0.05
 
     def start_sweep():
-        dashmod.LOCAL_MODE_TEST = True # allows M key to work
+        dash.local_mode_test = True # allows M key to work
         sweep_timer.timeout.connect(tick)
         sweep_timer.start(50)
 
@@ -160,8 +157,8 @@ def main():
         dash.worker.start()
 
     def toggle_mode_source():
-        dashmod.LOCAL_MODE_TEST = not dashmod.LOCAL_MODE_TEST
-        print(f"[TEST] mode source: {'M key' if dashmod.LOCAL_MODE_TEST else 'CAN'}")
+        dash.local_mode_test = not dash.local_mode_test
+        print(f"[TEST] mode source: {'M key' if dash.local_mode_test else 'CAN'}")
 
     def restart_worker():
         if dash.worker.isRunning():

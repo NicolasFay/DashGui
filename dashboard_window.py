@@ -12,17 +12,19 @@ import config as cfg
 
 
 class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
-    def __init__(self):
+    def __init__(self, local_mode_test=False):
         super().__init__()
-        self.mode = cfg.MODE_NORMAL
-        self.init_ui()
+        self.local_mode_test = local_mode_test
+        self.init_gui()
         self.set_mode(self.mode)
         self.show_motor_no_data()
         self.show_battery_no_data()
 
-        self.last_motor_rx = None # None being no message has been received yet, good for startup
-        self.last_battery_rx = None
-        self.motor_stale = True # flags to indicate if the last message is stale
+        # time last message received, None being no message has been received yet, good for startup
+        self.last_motor_rx = None 
+        self.last_battery_rx = None 
+        # flags to indicate if the last message is stale
+        self.motor_stale = True
         self.battery_stale = True
 
         self.watchdog_timer = QTimer(self) # timer to check for stale messages
@@ -43,7 +45,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         self.sd_timer.timeout.connect(self.ping_watchdog)
         self.sd_timer.start(watchdog_interval_ms())
 
-    def init_ui(self):
+    def init_gui(self):
         self.setWindowTitle("EV Digital Instrument Cluster")
         self.setFixedSize(cfg.SCREEN_WIDTH, cfg.SCREEN_HEIGHT)
         self.setStyleSheet("QMainWindow { background-color: #000000; }")
@@ -107,7 +109,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         self.lbl_temp_val.setStyleSheet("color: " + cfg.COLOR_THERMAL + ";")
         self.throttle_value.setStyleSheet("color: " + cfg.COLOR_MUTED + ";")
         # In local test mode the M key owns the mode display, so ignore CAN's
-        if not cfg.LOCAL_MODE_TEST and mode != self.mode:
+        if not cfg.LOCAL_MODE_TEST and mode != self.local_mode_test:
             self.set_mode(mode)
 
     @pyqtSlot(int)
@@ -135,7 +137,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
     def keyPressEvent(self, event):
         """Test hook: M cycles ECO -> NORMAL -> SPORT while LOCAL_MODE_TEST is on."""
         if cfg.LOCAL_MODE_TEST and event.key() == Qt.Key.Key_M:
-            self.set_mode((self.mode + 1) % len(cfg.DRIVE_MODES))
+            self.set_mode((self.local_mode_test + 1) % len(cfg.DRIVE_MODES))
         else:
             super().keyPressEvent(event) # let Qt handle all other keys
 
@@ -174,7 +176,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         if self.closing:
             return
         if self.worker.isRunning():
-            self.schedule_retry()      # thread hasn't finished yet, check again later
+            self.schedule_retry() # thread hasn't finished yet, check again later
         else:
             self.worker.start()
 
@@ -188,8 +190,8 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
             sd_notify("WATCHDOG=1")
 
     #----------------- No Data Handlers -----------------
+    # set text and text colors to show staleness
     def show_motor_no_data(self):
-        # set text colors to show stale
         self.speed_val.setStyleSheet("color: " + cfg.COLOR_STALE + ";")
         self.throttle_value.setStyleSheet("color: " + cfg.COLOR_STALE + ";")
         self.lbl_temp_val.setStyleSheet("color: " + cfg.COLOR_STALE + ";")
