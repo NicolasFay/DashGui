@@ -64,9 +64,9 @@ class UIBuilderMixin:
         self.progress_soc.setFixedHeight(40)
         self.progress_soc.setFont(QFont("sans-serif", 16, QFont.Weight.Bold))
         self.progress_soc.setStyleSheet(
-            "QProgressBar { background-color: #1A1A24; border: 1px solid #3A3A4A;"
-            " border-radius: 6px; color: #FFFFFF; text-align: center; }"
-            "QProgressBar::chunk { background-color: #55FF88; border-radius: 5px; }"
+            f"QProgressBar {{ background-color: {cfg.BAR_BG}; border: 1px solid {cfg.BAR_BORDER};"
+            f" border-radius: 6px; color: {cfg.WHITE}; text-align: center; }}"
+            f"QProgressBar::chunk {{ background-color: {cfg.BAR_GREEN}; border-radius: 5px; }}"
         )
 
         self.bat_error = QLabel("")
@@ -154,4 +154,4 @@ class UIBuilderMixin:
         """Outline a container so layout problems are visible. No-op when off."""
         if cfg.DEBUG_BORDERS:
             widget.setObjectName("dbgBox")
-            widget.setStyleSheet("QWidget#dbgBox { border: 1px solid #FF00FF; }")
+            widget.setStyleSheet(f"QWidget#dbgBox {{ border: 1px solid {cfg.DEBUG}; }}")

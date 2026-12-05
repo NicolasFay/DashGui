@@ -8,6 +8,7 @@ MOTOR_TIMEOUT_S = 0.5     # <<<placeholder
 BATTERY_TIMEOUT_S = 2.0   # <<<placeholder
 RETRY_DELAY_MS = 2000 
 WORKER_STALL_S = 1.0     # worker loop must tick at least this often
+STALE_CHECK_MS = 100
 
 # Drive modes: value -> (label, color)
 # The numeric values are what arrives on the bus; the tuple is what we display.
@@ -48,12 +49,19 @@ COLOR_MUTED = "#707080"
 COLOR_THERMAL = "#FF5555"
 COLOR_ERROR = "#FF0000"
 COLOR_STALE = "#F9B330"
+BLACK = "#000000"
+WHITE = "#FFFFFF"
+BAR_BG = "#1A1A24"
+BAR_BORDER = "#3A3A4A"
+BAR_GREEN = "#55FF88"
+DEBUG = "#FF00FF"
 
 # -------- CAN bus configuration ---------
 # 'virtual' is python-can's in-process test bus; swap for 'socketcan' (and a
 # real channel like 'can0') when running on the vehicle hardware.
 CAN_INTERFACE = 'virtual'
 CAN_CHANNEL = 'dashboard_test'
+CAN_BITRATE = 500000
 
 # Arbitration IDs of the messages this dashboard listens for
 ID_MOTOR_STATS = 0x100
