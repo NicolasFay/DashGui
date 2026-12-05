@@ -6,7 +6,7 @@ import config as cfg
 
 class UIBuilderMixin:
     def build_error_block(self):
-        """CAN fault text; lives in the top zone (under MODE) so it is never hidden."""
+        """CAN fault text"""
         error_block = QVBoxLayout()
 
         self.error_value = QLabel("")
@@ -76,7 +76,6 @@ class UIBuilderMixin:
         self.progress_soc.setValue(100)
         self.progress_soc.setFixedHeight(40)
         self.progress_soc.setFont(QFont("sans-serif", 16, QFont.Weight.Bold))
-        # Styled once here (not per frame) so Qt doesn't re-polish on every update
         self.progress_soc.setStyleSheet(
             "QProgressBar { background-color: #1A1A24; border: 1px solid #3A3A4A;"
             " border-radius: 6px; color: #FFFFFF; text-align: center; }"
