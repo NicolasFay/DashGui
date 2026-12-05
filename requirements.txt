@@ -1,3 +1,2 @@
 python-can
 PyQt6
-config
