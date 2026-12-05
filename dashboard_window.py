@@ -29,7 +29,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
 
         self.watchdog_timer = QTimer(self) # timer to check for stale messages
         self.watchdog_timer.timeout.connect(self.check_staleness)
-        self.watchdog_timer.start(100)    # check 10x per second
+        self.watchdog_timer.start(cfg.STALE_CHECK_MS)    # check 10x per second
 
         self.closing = False # flag for if the software is closing
 
@@ -48,7 +48,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
     def init_gui(self):
         self.setWindowTitle("EV Digital Instrument Cluster")
         self.setFixedSize(cfg.SCREEN_WIDTH, cfg.SCREEN_HEIGHT)
-        self.setStyleSheet("QMainWindow { background-color: #000000; }")
+        self.setStyleSheet(f"QMainWindow {{ background-color: {cfg.BLACK}; }}")
 
         central_widget = QWidget()
         main_layout = QVBoxLayout(central_widget)
@@ -136,7 +136,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
     #--------------- Life Cycle Functions -------------
     def keyPressEvent(self, event):
         """Test hook: M cycles ECO -> NORMAL -> SPORT while LOCAL_MODE_TEST is on."""
-        if cfg.LOCAL_MODE_TEST and event.key() == Qt.Key.Key_M:
+        if self.local_mode_test and event.key() == Qt.Key.Key_M:
             self.set_mode((self.local_mode_test + 1) % len(cfg.DRIVE_MODES))
         else:
             super().keyPressEvent(event) # let Qt handle all other keys
