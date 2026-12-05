@@ -26,8 +26,10 @@ CONTENT_MARGIN_TOP = 12
 CONTENT_MARGIN_RIGHT = 40
 CONTENT_MARGIN_BOTTOM = 12
 
-SIDE_WIDTH = 210          # width of the left (battery) and right (mode) columns
+SIDE_WIDTH = 210  # width of the left (battery) and right (mode) columns
 
+UNKNOWN_MODE = -1 # car mode when -1 shows a blank '--'
+DRIVE_MODE_FALLBACK = ("--", "#8A8A9F")
 # While testing on the virtual bus, press M to cycle modes locally.
 # Set to False once the real mode comes in over CAN.
 DEBUG_BORDERS = True

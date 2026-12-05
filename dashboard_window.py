@@ -87,7 +87,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
     #-------------- Dashboard options -------------
     def set_mode(self, mode):
         """Show the given drive mode; unknown values display as a grey '--'."""
-        text, color = cfg.DRIVE_MODES.get(mode, ("--", "#8A8A9F"))
+        text, color = cfg.DRIVE_MODES.get(mode, cfg.DRIVE_MODE_FALLBACK)
         self.mode = mode
         self.mode_value.setText(text)
         self.mode_value.setStyleSheet(f"color: {color};")
@@ -196,7 +196,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         self.throttle_value.setStyleSheet("color: " + cfg.COLOR_STALE + ";")
         self.lbl_temp_val.setStyleSheet("color: " + cfg.COLOR_STALE + ";")
         self.speed_error.setText("ERR: Motor Data Stale") # set error text
-        self.set_mode(-1) # unknown mode, shows "--" in grey
+        self.set_mode(cfg.UNKNOWN_MODE)
 
     def show_battery_no_data(self):
         self.progress_soc.setValue(0)

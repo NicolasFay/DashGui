@@ -64,7 +64,7 @@ def main():
     def check(i):
         speed, soc, temp, throttle, mode = CASES[i]
         raw = int(round(speed * 10))
-        mode_text, mode_color = cfg.DRIVE_MODES.get(mode, ("--", "#8A8A9F"))
+        mode_text, mode_color = cfg.DRIVE_MODES.get(mode, cfg.DRIVE_MODE_FALLBACK)
         expected = {
             "speed": f"{raw * 0.1:.0f}",
             "soc": soc,
