@@ -5,19 +5,6 @@ from PyQt6.QtCore import Qt
 import config as cfg
 
 class UIBuilderMixin:
-    def build_error_block(self):
-        """CAN fault text"""
-        error_block = QVBoxLayout()
-
-        self.error_value = QLabel("")
-        self.error_value.setFont(QFont("Courier", 11))
-        self.error_value.setStyleSheet("color: " + cfg.COLOR_ERROR + ";")
-        self.error_value.setWordWrap(True)
-        self.error_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
-
-        error_block.addWidget(self.error_value)
-        return error_block
-
     def build_speed_block(self):
         speed_block = QVBoxLayout()
         speed_block.setSpacing(0)
@@ -130,7 +117,20 @@ class UIBuilderMixin:
         throttle_block.addWidget(self.throttle_value)
         throttle_block.addStretch(1)
         return throttle_block
+    
+    def build_error_block(self):
+        """CAN fault text, used inside of other telemetry blocks"""
+        error_block = QVBoxLayout()
 
+        self.error_value = QLabel("")
+        self.error_value.setFont(QFont("Courier", 11))
+        self.error_value.setStyleSheet("color: " + cfg.COLOR_ERROR + ";")
+        self.error_value.setWordWrap(True)
+        self.error_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+
+        error_block.addWidget(self.error_value)
+        return error_block
+    
     #----------------- Block Helpers ------------------
     def wrap_fixed(self, layout, width):
         """Put a layout in a fixed-width container so side blocks are symmetric."""
