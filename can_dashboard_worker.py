@@ -27,14 +27,13 @@ class CANDashboardWorker(QThread): # Worker
 
     def run(self):
         self.heartbeat = time.monotonic()
-        self.running = True
         bus = None
 
         try:
             bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL, bitrate=500000)
             self.bus_opened.emit()
 
-            while self.running:
+            while not self.isInterruptionRequested():
                 self.heartbeat = time.monotonic() # loop is still running
                 # Short timeout so the loop can notice running=False quickly
                 message = bus.recv(timeout=0.05)
@@ -63,5 +62,5 @@ class CANDashboardWorker(QThread): # Worker
                 bus.shutdown()
 
     def stop(self):
-        self.running = False
+        self.requestInterruption()
         self.wait()
