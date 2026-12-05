@@ -30,7 +30,7 @@ class CANDashboardWorker(QThread): # Worker
         bus = None
 
         try:
-            bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL, bitrate=500000)
+            bus = can.interface.Bus(interface=cfg.CAN_INTERFACE, channel=cfg.CAN_CHANNEL, bitrate=cfg.CAN_BITRATE)
             self.bus_opened.emit()
 
             while not self.isInterruptionRequested():
