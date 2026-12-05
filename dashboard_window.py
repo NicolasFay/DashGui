@@ -16,7 +16,7 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         super().__init__()
         self.local_mode_test = local_mode_test
         self.init_gui()
-        self.set_mode(self.mode)
+        self.set_mode(self.local_mode_test)
         self.show_motor_no_data()
         self.show_battery_no_data()
 
@@ -96,20 +96,18 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
     @pyqtSlot(float, int, int, int)
     def handle_motor(self, speed, temp, throttle, mode):
         """Runs in the GUI thread whenever the worker emits new motor telemetry."""
-        # Watchdog Flags
         self.last_motor_rx = time.monotonic() # update the last received time for motor stats
-        self.motor_stale = False # reset the stale flag since we just received a message
+        if self.motor_stale:
+            self.motor_stale = False # reset the stale flag since we just received a message
+            self.show_motor_ok() # reset colors and clear error flags
+
         # Updating GUI
         self.speed_val.setText(f"{speed:.0f}")
-        self.speed_error.setText("")
         self.lbl_temp_val.setText(f"{temp}°C")
         self.throttle_value.setText(f"{throttle}%")
-        # set normal colors after potential errors
-        self.speed_val.setStyleSheet("color: " + cfg.COLOR_THERMAL + ";")
-        self.lbl_temp_val.setStyleSheet("color: " + cfg.COLOR_THERMAL + ";")
-        self.throttle_value.setStyleSheet("color: " + cfg.COLOR_MUTED + ";")
+
         # In local test mode the M key owns the mode display, so ignore CAN's
-        if not cfg.LOCAL_MODE_TEST and mode != self.local_mode_test:
+        if self.local_mode_test:
             self.set_mode(mode)
 
     @pyqtSlot(int)
@@ -117,10 +115,12 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         """Runs in the GUI thread whenever the worker emits new battery telemetry."""
         # Watchdog Flags
         self.last_battery_rx = time.monotonic() # update the last received time for battery stats
-        self.battery_stale = False # reset the stale flag since we just received a message
+
+        if self.battery_stale:
+            self.battery_stale = False # reset the stale flag since we just received a message
+            self.show_battery_ok() # reset colors
+
         # Updating GUI
-        self.bat_error.setText("")
-        self.progress_soc.setFormat("%p%") # resets the format to percentage
         self.progress_soc.setValue(soc)
 
     @pyqtSlot(str)
@@ -204,3 +204,15 @@ class DashboardWindow(UIBuilderMixin, QMainWindow): # GUI Thread
         #self.progress_soc.setFormat("--")
         #self.progress_soc.setTextVisible(True)
         #self.progress_soc.setStyleSheet("color: " + COLOR_MUTED + ";")
+
+    def show_motor_ok(self):
+        # set normal colors after potential errors
+        self.speed_val.setStyleSheet("color: " + cfg.COLOR_THERMAL + ";")
+        self.lbl_temp_val.setStyleSheet("color: " + cfg.COLOR_THERMAL + ";")
+        self.throttle_value.setStyleSheet("color: " + cfg.COLOR_MUTED + ";")
+        self.speed_error.setText("")
+
+    def show_battery_ok(self):
+        self.bat_error.setText("")
+        self.progress_soc.setFormat("%p%") # resets the format to percentage
+
